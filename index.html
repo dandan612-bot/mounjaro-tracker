@@ -1,0 +1,2275 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="猛健樂追蹤">
+    <title>猛健樂減重與營養追蹤</title>
+    <style>
+        /* ==================== 極簡低飽和度視覺設計系統 ==================== */
+        :root {
+            --bg-main: #EFEFEF;
+            --bg-card: #FFFFFF;
+            --bg-sub: #F7F7F8;
+            --border-soft: #E5E5E5;
+            --text-main: #1F2937;
+            --text-muted: #6B7280;
+            --text-light: #9CA3AF;
+
+            /* 雙層折線圖與喝水莫蘭迪色 */
+            --color-weight: #5B7C99;      /* 霧霾藍 */
+            --color-fat: #C49A45;         /* 燕麥金 */
+            --color-water: #6897BB;       /* 靜謐水藍 */
+
+            /* 營養目標低飽和配色（區隔傳統深色系） */
+            --nutri-protein: #6B9080;     /* 鼠尾草綠 */
+            --nutri-fiber: #8E7DBE;       /* 柔薰衣草紫 */
+            --nutri-carbs: #6897BB;       /* 霧天藍 */
+            --nutri-fat: #D48C70;         /* 赤陶蜜桃橘 */
+            --nutri-sugar: #C97B84;       /* 乾燥玫瑰粉 */
+            --nutri-kcal: #B5835A;        /* 暖琥珀灰褐 */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%;
+            min-height: 100%;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Microsoft JhengHei", sans-serif;
+            line-height: 1.45;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        /* 防止 iPhone Safari 點擊輸入框時自動放大畫面 */
+        input, select, button {
+            font-family: inherit;
+            font-size: 16px;
+        }
+
+        /* ==================== 頂部固定標題列 ==================== */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background-color: rgba(239, 239, 239, 0.92);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            padding: calc(14px + env(safe-area-inset-top)) 16px 12px;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+        }
+
+        .header-inner {
+            max-width: 480px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .header-title {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-main);
+        }
+
+        .header-subtitle {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .btn-ghost {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-soft);
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color 0.15s;
+        }
+
+        .btn-ghost:active {
+            background-color: #E5E7EB;
+        }
+
+        /* ==================== 主內容容器與分頁切換 ==================== */
+        .main-container {
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 14px 16px calc(94px + env(safe-area-inset-bottom));
+        }
+
+        .page-section {
+            display: none;
+            flex-direction: column;
+            gap: 14px;
+            animation: fadeIn 0.18s ease-out;
+        }
+
+        .page-section.active {
+            display: flex;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ==================== 卡片與通用元件 ==================== */
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-soft);
+            border-radius: 18px;
+            padding: 16px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.02);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            gap: 8px;
+        }
+
+        .card-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .card-sub {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            background-color: #EEF3F7;
+            color: var(--color-weight);
+            white-space: nowrap;
+        }
+
+        .badge-neutral {
+            background-color: #F3F4F6;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .badge-auto {
+            background-color: #EDF4F0;
+            color: var(--nutri-protein);
+            font-size: 11px;
+        }
+
+        /* ==================== 表單與網格系統 ==================== */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .grid-5 {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 6px;
+        }
+
+        .field-label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+
+        .input-box {
+            width: 100%;
+            height: 42px;
+            background-color: var(--bg-sub);
+            border: 1px solid var(--border-soft);
+            border-radius: 12px;
+            padding: 0 11px;
+            color: var(--text-main);
+            font-weight: 600;
+            outline: none;
+            transition: border-color 0.15s, background-color 0.15s;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+
+        .input-box:focus {
+            border-color: var(--color-weight);
+            background-color: #FFFFFF;
+        }
+
+        .input-center {
+            text-align: center;
+            padding: 0 4px;
+        }
+
+        .btn-primary {
+            width: 100%;
+            height: 44px;
+            border: none;
+            border-radius: 12px;
+            background-color: #374151;
+            color: #FFFFFF;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: opacity 0.15s, transform 0.1s;
+        }
+
+        .btn-primary:active {
+            opacity: 0.88;
+            transform: scale(0.99);
+        }
+
+        .btn-sage {
+            background-color: var(--nutri-protein);
+        }
+
+        .btn-blue {
+            background-color: var(--color-weight);
+        }
+
+        /* ==================== 雙層折線圖與區間切換 ==================== */
+        .chart-legend {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .legend-line-weight {
+            width: 15px;
+            height: 2.5px;
+            background-color: var(--color-weight);
+            border-radius: 2px;
+        }
+
+        .legend-line-fat {
+            width: 15px;
+            height: 0;
+            border-top: 2.5px dashed var(--color-fat);
+        }
+
+        .chart-wrapper {
+            width: 100%;
+            margin-top: 4px;
+            overflow: hidden;
+        }
+
+        .point-detail-bar {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            background-color: #F3F6F9;
+            border: 1px solid #DCE5EE;
+            border-radius: 10px;
+            padding: 7px 12px;
+            margin-top: 6px;
+            font-size: 12px;
+            color: var(--text-main);
+        }
+
+        .point-detail-bar.show {
+            display: flex;
+        }
+
+        .segmented-control {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            background-color: var(--bg-sub);
+            border: 1px solid var(--border-soft);
+            border-radius: 12px;
+            padding: 3px;
+            margin-top: 10px;
+        }
+
+        .seg-btn {
+            border: none;
+            background: transparent;
+            padding: 7px 0;
+            border-radius: 9px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .seg-btn.active {
+            background-color: #FFFFFF;
+            color: var(--text-main);
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        }
+
+        .range-summary {
+            margin-top: 10px;
+            background-color: var(--bg-sub);
+            border-radius: 12px;
+            padding: 9px 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .range-values {
+            display: flex;
+            gap: 12px;
+            font-weight: 700;
+        }
+
+        /* ==================== 可展開歷史清單 ==================== */
+        .history-toggle {
+            width: 100%;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid #F3F4F6;
+            background: none;
+            border-left: none;
+            border-right: none;
+            border-bottom: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+
+        .history-list {
+            display: none;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 8px;
+            max-height: 210px;
+            overflow-y: auto;
+        }
+
+        .history-list.open {
+            display: flex;
+        }
+
+        .history-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: var(--bg-sub);
+            padding: 9px 12px;
+            border-radius: 11px;
+            font-size: 12px;
+        }
+
+        .btn-del {
+            border: none;
+            background: none;
+            color: var(--text-light);
+            font-size: 15px;
+            padding: 2px 6px;
+            cursor: pointer;
+        }
+
+        /* ==================== 第二頁：營養目標與飲食 ==================== */
+        .bmr-pill {
+            background-color: var(--bg-sub);
+            border: 1px solid var(--border-soft);
+            border-radius: 12px;
+            padding: 6px 10px;
+            text-align: right;
+        }
+
+        .bmr-pill span {
+            display: block;
+            font-size: 10px;
+            color: var(--text-muted);
+        }
+
+        .bmr-pill strong {
+            font-size: 13px;
+            color: var(--text-main);
+        }
+
+        .ref-weight-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 11px 14px;
+        }
+
+        .nutri-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px 14px;
+        }
+
+        .nutri-num-row {
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+        }
+
+        .nutri-cur {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-main);
+            letter-spacing: -0.02em;
+        }
+
+        .nutri-max {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .nutri-label-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 4px 0 6px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #4B5563;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background-color: #ECEEEF;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.25s ease;
+        }
+
+        .divider-top {
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid #F3F4F6;
+        }
+
+        .row-between {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .preset-scroll {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            padding-bottom: 6px;
+            margin-bottom: 8px;
+            scrollbar-width: none;
+        }
+
+        .preset-scroll::-webkit-scrollbar {
+            display: none;
+        }
+
+        .preset-chip {
+            flex-shrink: 0;
+            border: 1px solid var(--border-soft);
+            background-color: var(--bg-sub);
+            color: var(--text-main);
+            font-size: 12px;
+            font-weight: 500;
+            padding: 6px 11px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+
+        .preset-chip:active {
+            background-color: #E5E7EB;
+        }
+
+        .food-log-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 12px;
+        }
+
+        .food-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background-color: var(--bg-sub);
+            padding: 10px 12px;
+            border-radius: 12px;
+        }
+
+        .food-item-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+        }
+
+        .food-item-meta {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        /* ==================== 第三頁：喝水與減重目標 ==================== */
+        .water-display {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 6px;
+        }
+
+        .step-btn {
+            height: 42px;
+            padding: 0 12px;
+            border-radius: 999px;
+            border: none;
+            background-color: #1F2937;
+            color: #FFFFFF;
+            font-size: 14px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .step-btn:active {
+            transform: scale(0.95);
+        }
+
+        .water-big {
+            font-size: 34px;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+            color: var(--text-main);
+        }
+
+        .water-unit {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .water-quick-btn {
+            height: 38px;
+            border: 1px solid var(--border-soft);
+            background-color: var(--bg-sub);
+            border-radius: 11px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-main);
+            cursor: pointer;
+        }
+
+        .water-quick-btn:active {
+            background-color: #E5E7EB;
+        }
+
+        .custom-water-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #F3F4F6;
+        }
+
+        .btn-water-add {
+            height: 42px;
+            padding: 0 16px;
+            border: none;
+            border-radius: 12px;
+            background-color: var(--color-water);
+            color: #FFFFFF;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .goal-box {
+            background-color: var(--bg-sub);
+            border: 1px solid var(--border-soft);
+            border-radius: 16px;
+            padding: 12px 6px;
+            text-align: center;
+        }
+
+        .goal-box.highlight {
+            background-color: #F2F5F8;
+            border-color: #D8E1EA;
+        }
+
+        .goal-box-label {
+            display: block;
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        .goal-box-input {
+            width: 100%;
+            border: none;
+            border-bottom: 1px dashed #CBD5E1;
+            background: transparent;
+            text-align: center;
+            font-size: 19px;
+            font-weight: 700;
+            color: var(--text-main);
+            padding-bottom: 2px;
+            outline: none;
+        }
+
+        .goal-box-readonly {
+            font-size: 19px;
+            font-weight: 700;
+            color: var(--color-weight);
+            padding: 2px 0;
+        }
+
+        .goal-box-unit {
+            display: block;
+            font-size: 11px;
+            color: var(--text-light);
+            margin-top: 4px;
+        }
+
+        /* ==================== 底部三頁導覽列 ==================== */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-top: 1px solid var(--border-soft);
+            padding: 8px 16px calc(8px + env(safe-area-inset-bottom));
+        }
+
+        .bottom-nav-inner {
+            max-width: 480px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .nav-btn {
+            border: none;
+            background: transparent;
+            border-radius: 14px;
+            padding: 7px 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            color: var(--text-light);
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .nav-btn.active {
+            background-color: #F0F3F6;
+            color: var(--color-weight);
+        }
+
+        .nav-btn svg {
+            width: 20px;
+            height: 20px;
+            pointer-events: none;
+        }
+
+        .nav-btn span {
+            font-size: 11px;
+            font-weight: 600;
+            pointer-events: none;
+        }
+
+        /* 輕量操作提示氣泡 */
+        .toast {
+            position: fixed;
+            top: calc(64px + env(safe-area-inset-top));
+            left: 50%;
+            transform: translateX(-50%) translateY(-10px);
+            background-color: rgba(31, 41, 55, 0.92);
+            color: #FFFFFF;
+            font-size: 13px;
+            font-weight: 500;
+            padding: 8px 16px;
+            border-radius: 999px;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.2s ease;
+            z-index: 200;
+            white-space: nowrap;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast" class="toast">已儲存</div>
+
+    <!-- 頂部固定標題列 -->
+    <header class="app-header">
+        <div class="header-inner">
+            <div>
+                <h1 id="header-title" class="header-title">體重趨勢</h1>
+                <p id="header-subtitle" class="header-subtitle">猛健樂施打與每日空腹體重體脂</p>
+            </div>
+            <button type="button" id="btn-open-reset" class="btn-ghost">清空重設</button>
+        </div>
+    </header>
+
+    <!-- 主內容區 -->
+    <main class="main-container">
+
+        <!-- ==================== 第一頁：體重趨勢 ==================== -->
+        <section id="page-1" class="page-section active">
+
+            <!-- 猛健樂施打紀錄卡片 -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">猛健樂施打紀錄</div>
+                        <div class="card-sub">每 7 天自動推算下次施打日期</div>
+                    </div>
+                    <span id="next-shot-badge" class="badge">尚未設定施打日</span>
+                </div>
+                <div class="grid-2">
+                    <div>
+                        <label class="field-label" for="shot-date">施打日期</label>
+                        <input type="date" id="shot-date" class="input-box">
+                    </div>
+                    <div>
+                        <label class="field-label" for="shot-dose">施打劑量</label>
+                        <select id="shot-dose" class="input-box">
+                            <option value="2.5mg">2.5 mg</option>
+                            <option value="5mg">5.0 mg</option>
+                            <option value="7.5mg">7.5 mg</option>
+                            <option value="10mg">10.0 mg</option>
+                            <option value="12.5mg">12.5 mg</option>
+                            <option value="15mg">15.0 mg</option>
+                        </select>
+                    </div>
+                </div>
+                <button type="button" id="btn-save-shot" class="btn-primary btn-blue">儲存施打紀錄</button>
+                <div id="shot-status-line" style="font-size: 11px; color: var(--text-muted); margin-top: 8px; text-align: center;">尚未儲存施打紀錄</div>
+            </div>
+
+            <!-- 每日空腹體重與體脂輸入卡片 -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">每日空腹數據</div>
+                        <div class="card-sub">自動連動營養計算與減重進度</div>
+                    </div>
+                </div>
+                <div class="grid-3">
+                    <div>
+                        <label class="field-label" for="entry-date">測量日期</label>
+                        <input type="date" id="entry-date" class="input-box" style="font-size: 13px; padding: 0 6px;">
+                    </div>
+                    <div>
+                        <label class="field-label" for="entry-weight">空腹體重 (kg)</label>
+                        <input type="number" step="0.1" inputmode="decimal" id="entry-weight" placeholder="75.5" class="input-box input-center">
+                    </div>
+                    <div>
+                        <label class="field-label" for="entry-fat">體脂率 (%)</label>
+                        <input type="number" step="0.1" inputmode="decimal" id="entry-fat" placeholder="28.0" class="input-box input-center">
+                    </div>
+                </div>
+                <button type="button" id="btn-save-record" class="btn-primary">記錄今日數據</button>
+
+                <button type="button" id="btn-toggle-history" class="history-toggle">
+                    <span id="history-count-label">已記錄的體重數據 (0 筆)</span>
+                    <span id="history-arrow">▼</span>
+                </button>
+                <div id="history-list" class="history-list"></div>
+            </div>
+
+            <!-- 雙層起伏折線圖卡片（上：體重、下：體脂） -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">體重與體脂起伏折線圖</div>
+                    <div class="chart-legend">
+                        <span class="legend-item"><i class="legend-line-weight"></i>體重(kg)</span>
+                        <span class="legend-item"><i class="legend-line-fat"></i>體脂(%)</span>
+                    </div>
+                </div>
+
+                <div class="chart-wrapper">
+                    <svg id="dual-chart-svg" viewBox="0 0 360 225" width="100%" height="225" xmlns="http://www.w3.org/2000/svg"></svg>
+                </div>
+
+                <!-- 點擊圓點單日詳情條 -->
+                <div id="point-detail-bar" class="point-detail-bar">
+                    <span id="point-detail-date" style="font-weight: 600;">--</span>
+                    <span id="point-detail-vals" style="font-weight: 700;">--</span>
+                </div>
+
+                <!-- 1個月 / 3個月 / 6個月 切換按鈕 -->
+                <div class="segmented-control">
+                    <button type="button" class="seg-btn active" data-days="30">1個月</button>
+                    <button type="button" class="seg-btn" data-days="90">3個月</button>
+                    <button type="button" class="seg-btn" data-days="180">6個月</button>
+                </div>
+
+                <div class="range-summary">
+                    <span id="range-label">近 1 個月變化</span>
+                    <div class="range-values">
+                        <span id="range-weight-diff" style="color: var(--color-weight);">體重 --</span>
+                        <span id="range-fat-diff" style="color: var(--color-fat);">體脂 --</span>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ==================== 第二頁：飲食營養 ==================== -->
+        <section id="page-2" class="page-section">
+
+            <!-- 個人代謝資料設定卡片 -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">個人代謝資料設定</div>
+                        <div class="card-sub">Mifflin-St Jeor 公式自動調整熱量</div>
+                    </div>
+                    <div class="bmr-pill">
+                        <span>基礎代謝 BMR</span>
+                        <strong id="profile-bmr-val">-- kcal</strong>
+                    </div>
+                </div>
+
+                <div class="grid-3" style="margin-bottom: 10px;">
+                    <div>
+                        <label class="field-label" for="profile-gender">性別</label>
+                        <select id="profile-gender" class="input-box">
+                            <option value="">未設定</option>
+                            <option value="1">男性 (1)</option>
+                            <option value="0">女性 (0)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="field-label" for="profile-age">年齡 (歲)</label>
+                        <input type="number" inputmode="numeric" id="profile-age" placeholder="歲數" class="input-box input-center">
+                    </div>
+                    <div>
+                        <label class="field-label" for="profile-height">身高 (cm)</label>
+                        <input type="number" step="0.1" inputmode="decimal" id="profile-height" placeholder="公分" class="input-box input-center">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="field-label" for="profile-activity">身體活動程度</label>
+                    <select id="profile-activity" class="input-box" style="font-size: 13px;">
+                        <option value="1.2">身體活動趨於靜態（幾乎不運動 · 1.2x）</option>
+                        <option value="1">基礎代謝率（純靜息 · 1.0x）</option>
+                        <option value="1.375">輕度活動（每週運動 1-3 天 · 1.375x）</option>
+                        <option value="1.55">中度活動（每週運動 3-5 天 · 1.55x）</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- 計算基準體重提示條 -->
+            <div class="card ref-weight-bar">
+                <div style="display: flex; align-items: center; gap: 8px; font-size: 13px;">
+                    <span class="dot" style="background-color: var(--nutri-protein);"></span>
+                    <span style="color: var(--text-muted);">計算基準體重：</span>
+                    <strong id="nutri-ref-weight" style="font-size: 15px;">-- kg</strong>
+                </div>
+                <span id="nutri-ref-date" class="badge badge-neutral">尚未輸入體重</span>
+            </div>
+
+            <!-- 今日營養攝取目標卡片 -->
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-title">今日營養攝取目標</div>
+                    <span id="today-food-date-badge" class="badge badge-auto">今日自動統計</span>
+                </div>
+
+                <div class="nutri-grid">
+                    <!-- 蛋白質：鼠尾草綠 -->
+                    <div>
+                        <div class="nutri-num-row">
+                            <span id="cur-protein" class="nutri-cur">0</span>
+                            <span id="max-protein" class="nutri-max">/ 0g</span>
+                        </div>
+                        <div class="nutri-label-row">
+                            <span class="dot" style="background-color: var(--nutri-protein);"></span>
+                            <span>蛋白質 (1.0x)</span>
+                        </div>
+                        <div class="progress-track">
+                            <div id="bar-protein" class="progress-fill" style="width: 0%; background-color: var(--nutri-protein);"></div>
+                        </div>
+                    </div>
+
+                    <!-- 膳食纖維：柔薰衣草紫 -->
+                    <div>
+                        <div class="nutri-num-row">
+                            <span id="cur-fiber" class="nutri-cur">0</span>
+                            <span id="max-fiber" class="nutri-max">/ 0g</span>
+                        </div>
+                        <div class="nutri-label-row">
+                            <span class="dot" style="background-color: var(--nutri-fiber);"></span>
+                            <span>膳食纖維</span>
+                        </div>
+                        <div class="progress-track">
+                            <div id="bar-fiber" class="progress-fill" style="width: 0%; background-color: var(--nutri-fiber);"></div>
+                        </div>
+                    </div>
+
+                    <!-- 碳水化合物：霧天藍 -->
+                    <div>
+                        <div class="nutri-num-row">
+                            <span id="cur-carbs" class="nutri-cur">0</span>
+                            <span id="max-carbs" class="nutri-max">/ 0g</span>
+                        </div>
+                        <div class="nutri-label-row">
+                            <span class="dot" style="background-color: var(--nutri-carbs);"></span>
+                            <span>碳水 (2.0x)</span>
+                        </div>
+                        <div class="progress-track">
+                            <div id="bar-carbs" class="progress-fill" style="width: 0%; background-color: var(--nutri-carbs);"></div>
+                        </div>
+                    </div>
+
+                    <!-- 脂肪：赤陶蜜桃橘 -->
+                    <div>
+                        <div class="nutri-num-row">
+                            <span id="cur-fat" class="nutri-cur">0</span>
+                            <span id="max-fat" class="nutri-max">/ 0g</span>
+                        </div>
+                        <div class="nutri-label-row">
+                            <span class="dot" style="background-color: var(--nutri-fat);"></span>
+                            <span>脂肪 (0.6x)</span>
+                        </div>
+                        <div class="progress-track">
+                            <div id="bar-fat" class="progress-fill" style="width: 0%; background-color: var(--nutri-fat);"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 精緻糖上限：乾燥玫瑰粉 -->
+                <div class="divider-top">
+                    <div class="row-between" style="margin-bottom: 6px;">
+                        <div style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #4B5563;">
+                            <span class="dot" style="background-color: var(--nutri-sugar);"></span>
+                            <span>精緻糖上限 (0.35x)</span>
+                        </div>
+                        <div style="font-size: 12px;">
+                            <strong id="cur-sugar">0</strong>
+                            <span id="max-sugar" style="color: var(--text-muted);">/ 0 g</span>
+                        </div>
+                    </div>
+                    <div class="progress-track">
+                        <div id="bar-sugar" class="progress-fill" style="width: 0%; background-color: var(--nutri-sugar);"></div>
+                    </div>
+                </div>
+
+                <!-- 每日建議卡路里攝取：暖琥珀灰褐 -->
+                <div class="divider-top">
+                    <div class="row-between" style="margin-bottom: 3px;">
+                        <div style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: var(--text-main);">
+                            <span class="dot" style="background-color: var(--nutri-kcal);"></span>
+                            <span>每日建議卡路里攝取</span>
+                        </div>
+                        <div style="font-size: 12px;">
+                            <strong id="cur-kcal">0</strong>
+                            <span id="max-kcal" style="color: var(--text-muted);">/ 0 kcal</span>
+                        </div>
+                    </div>
+                    <div id="kcal-formula-desc" style="font-size: 11px; color: var(--text-muted); margin-bottom: 6px;">請輸入體重、身高、年齡與性別以自動計算</div>
+                    <div class="progress-track" style="height: 9px;">
+                        <div id="bar-kcal" class="progress-fill" style="width: 0%; background-color: var(--nutri-kcal);"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 記錄今日飲食卡片 -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">記錄今日飲食</div>
+                        <div class="card-sub">每日午夜 00:00 自動歸零並封存至歷史</div>
+                    </div>
+                    <button type="button" id="btn-clear-foods" class="btn-ghost">清空今日</button>
+                </div>
+
+                <div class="preset-scroll">
+                    <button type="button" class="preset-chip" data-name="雞胸肉 100g" data-p="23" data-f="0" data-c="1" data-fat="2" data-s="0" data-k="115">+ 雞胸肉 100g</button>
+                    <button type="button" class="preset-chip" data-name="無糖豆漿" data-p="14" data-f="2" data-c="6" data-fat="7" data-s="1" data-k="145">+ 無糖豆漿</button>
+                    <button type="button" class="preset-chip" data-name="水煮蛋 2顆" data-p="14" data-f="0" data-c="1" data-fat="10" data-s="0" data-k="150">+ 水煮蛋 2顆</button>
+                    <button type="button" class="preset-chip" data-name="希臘優格" data-p="10" data-f="0" data-c="4" data-fat="2" data-s="3" data-k="74">+ 希臘優格</button>
+                    <button type="button" class="preset-chip" data-name="燙青菜" data-p="2" data-f="3.5" data-c="5" data-fat="0.5" data-s="1" data-k="35">+ 燙青菜</button>
+                    <button type="button" class="preset-chip" data-name="地瓜 150g" data-p="2.1" data-f="4.2" data-c="37.5" data-fat="0.3" data-s="7.5" data-k="162">+ 地瓜 150g</button>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-bottom: 8px;">
+                    <input type="text" id="food-name" placeholder="食物名稱（例：雞胸肉沙拉）" class="input-box">
+                    <input type="number" inputmode="decimal" id="food-kcal" placeholder="熱量 kcal" class="input-box input-center">
+                </div>
+
+                <div class="grid-5">
+                    <div>
+                        <label class="field-label" style="text-align: center; color: var(--nutri-protein);">蛋白(g)</label>
+                        <input type="number" step="0.1" inputmode="decimal" id="food-protein" placeholder="0" class="input-box input-center">
+                    </div>
+                    <div>
+                        <label class="field-label" style="text-align: center; color: var(--nutri-fiber);">纖維(g)</label>
+                        <input type="number" step="0.1" inputmode="decimal" id="food-fiber" placeholder="0" class="input-box input-center">
+                    </div>
+                    <div>
+                        <label class="field-label" style="text-align: center; color: var(--nutri-carbs);">碳水(g)</label>
+                        <input type="number" step="0.1" inputmode="decimal" id="food-carbs" placeholder="0" class="input-box input-center">
+                    </div>
+                    <div>
+                        <label class="field-label" style="text-align: center; color: var(--nutri-fat);">脂肪(g)</label>
+                        <input type="number" step="0.1" inputmode="decimal" id="food-fat" placeholder="0" class="input-box input-center">
+                    </div>
+                    <div>
+                        <label class="field-label" style="text-align: center; color: var(--nutri-sugar);">糖分(g)</label>
+                        <input type="number" step="0.1" inputmode="decimal" id="food-sugar" placeholder="0" class="input-box input-center">
+                    </div>
+                </div>
+
+                <button type="button" id="btn-add-food" class="btn-primary btn-sage">加入今日飲食</button>
+
+                <div id="food-log-list" class="food-log-list"></div>
+
+                <!-- 過去每日營養紀錄折疊區 -->
+                <button type="button" id="btn-toggle-food-history" class="history-toggle">
+                    <span id="food-history-label">過去每日營養紀錄 (0 天)</span>
+                    <span id="food-history-arrow">▼</span>
+                </button>
+                <div id="food-history-list" class="history-list"></div>
+            </div>
+
+        </section>
+
+        <!-- ==================== 第三頁：喝水與目標 ==================== -->
+        <section id="page-3" class="page-section">
+
+            <!-- 今日喝水追蹤卡片 -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">今日喝水追蹤</div>
+                        <div class="card-sub">標準目標 2,000 ml · 每日午夜自動歸零</div>
+                    </div>
+                    <span id="water-pct-badge" class="badge" style="background-color: #EBF2F8; color: var(--color-water);">0%</span>
+                </div>
+
+                <div class="water-display">
+                    <button type="button" id="btn-water-minus" class="step-btn" aria-label="減少250ml">− 250</button>
+                    <div style="text-align: center;">
+                        <span id="water-cur" class="water-big">0</span>
+                        <span class="water-unit">/ 2,000 ml</span>
+                    </div>
+                    <button type="button" id="btn-water-plus" class="step-btn" aria-label="增加250ml">+ 250</button>
+                </div>
+
+                <div class="progress-track" style="height: 10px; margin-bottom: 12px;">
+                    <div id="bar-water" class="progress-fill" style="width: 0%; background-color: var(--color-water);"></div>
+                </div>
+
+                <div class="grid-3">
+                    <button type="button" class="water-quick-btn" data-ml="150">+150 ml</button>
+                    <button type="button" class="water-quick-btn" data-ml="300">+300 ml</button>
+                    <button type="button" class="water-quick-btn" data-ml="500">+500 ml</button>
+                </div>
+
+                <div class="custom-water-row">
+                    <input type="number" inputmode="numeric" id="custom-water-ml" placeholder="自訂輸入喝水毫升數 (ml)" class="input-box">
+                    <button type="button" id="btn-add-custom-water" class="btn-water-add">加入喝水</button>
+                </div>
+
+                <!-- 過去每日喝水紀錄折疊區 -->
+                <button type="button" id="btn-toggle-water-history" class="history-toggle">
+                    <span id="water-history-label">過去每日喝水紀錄 (0 天)</span>
+                    <span id="water-history-arrow">▼</span>
+                </button>
+                <div id="water-history-list" class="history-list"></div>
+            </div>
+
+            <!-- 減重目標進度三欄卡片 -->
+            <div class="card">
+                <div class="card-header">
+                    <div>
+                        <div class="card-title">減重目標進度</div>
+                        <div class="card-sub">自動依當日最低測量體重計算達成率</div>
+                    </div>
+                </div>
+
+                <div class="grid-3">
+                    <div class="goal-box">
+                        <label class="goal-box-label" for="goal-start">起始體重 (kg)</label>
+                        <input type="number" step="0.1" inputmode="decimal" id="goal-start" placeholder="--" class="goal-box-input">
+                        <span class="goal-box-unit">可隨時編輯</span>
+                    </div>
+
+                    <div class="goal-box">
+                        <label class="goal-box-label" for="goal-target">目標體重 (kg)</label>
+                        <input type="number" step="0.1" inputmode="decimal" id="goal-target" placeholder="--" class="goal-box-input" style="color: var(--color-weight);">
+                        <span class="goal-box-unit">可隨時編輯</span>
+                    </div>
+
+                    <div class="goal-box highlight">
+                        <span class="goal-box-label" style="color: var(--color-weight); font-weight: 600;">當日測量最低體重</span>
+                        <div id="goal-lowest-display" class="goal-box-readonly">--</div>
+                        <span id="goal-lowest-sub" class="goal-box-unit">kg</span>
+                    </div>
+                </div>
+
+                <div class="divider-top">
+                    <div class="row-between" style="align-items: baseline; margin-bottom: 8px;">
+                        <span style="font-size: 13px; font-weight: 600; color: #4B5563;">距離目標體重已達成</span>
+                        <span id="goal-pct-big" style="font-size: 26px; font-weight: 700; color: var(--color-weight);">0%</span>
+                    </div>
+                    <div class="progress-track" style="height: 11px; margin-bottom: 8px;">
+                        <div id="bar-goal" class="progress-fill" style="width: 0%; background-color: var(--color-weight);"></div>
+                    </div>
+                    <div class="row-between" style="font-size: 12px; color: var(--text-muted);">
+                        <span id="goal-lost-desc">請輸入起始與目標體重</span>
+                        <span id="goal-remain-desc">自動同步計算</span>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- 底部三頁固定導覽列 -->
+    <nav class="bottom-nav" id="bottom-nav">
+        <div class="bottom-nav-inner">
+            <button type="button" id="nav-1" class="nav-btn active" data-tab="1">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M14 7h7v7"/>
+                </svg>
+                <span>體重趨勢</span>
+            </button>
+            <button type="button" id="nav-2" class="nav-btn" data-tab="2">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v13m0-13C10.8 5.5 9.2 5 7.5 5S4.2 5.5 3 6.2v13C4.2 18.5 5.8 18 7.5 18s3.3.5 4.5 1.2m0-13C13.2 5.5 14.8 5 16.5 5s3.3.5 4.5 1.2v13c-1.2-.7-2.8-1.2-4.5-1.2s-3.3.5-4.5 1.2"/>
+                </svg>
+                <span>飲食營養</span>
+            </button>
+            <button type="button" id="nav-3" class="nav-btn" data-tab="3">
+                <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                </svg>
+                <span>喝水與目標</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- 清空重設確認視窗 -->
+    <div id="reset-modal" style="display: none; position: fixed; inset: 0; z-index: 300; background: rgba(0,0,0,0.38); align-items: center; justify-content: center; padding: 20px;">
+        <div class="card" style="width: 100%; max-width: 320px; text-align: center;">
+            <div class="card-title" style="margin-bottom: 6px;">清空所有紀錄</div>
+            <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 14px;">確定要清除全部體重、施打紀錄、飲食與喝水資料並恢復為全新空白狀態嗎？</p>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+                <button type="button" id="btn-confirm-reset" class="btn-primary" style="margin-top: 0; background-color: #B85C5C;">確定清空所有資料</button>
+                <button type="button" id="btn-cancel-reset" class="btn-ghost" style="height: 38px; border-radius: 12px;">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const STORAGE_KEY = 'mounjaro_tracker_daily_v4';
+
+            // 取得本地時區今日日期字串 (YYYY-MM-DD)
+            function getLocalTodayStr() {
+                const now = new Date();
+                const y = now.getFullYear();
+                const m = String(now.getMonth() + 1).padStart(2, '0');
+                const d = String(now.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+
+            // 建立全空白初始資料結構
+            function createEmptyState() {
+                return {
+                    records: [],        // [{ date: 'YYYY-MM-DD', weight: number, fat: number|null }]
+                    foodsByDate: {},    // { 'YYYY-MM-DD': [ { id, name, protein, fiber, carbs, fat, sugar, kcal } ] }
+                    waterByDate: {},    // { 'YYYY-MM-DD': number }
+                    shotDate: '',
+                    shotDose: '2.5mg',
+                    shotSaved: false,
+                    gender: '',
+                    age: '',
+                    height: '',
+                    activity: 1.2,
+                    startWeight: '',
+                    targetWeight: '',
+                    chartDays: 30
+                };
+            }
+
+            let state = loadState();
+            let activeDateStr = getLocalTodayStr();
+
+            function loadState() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return createEmptyState();
+                    const parsed = JSON.parse(raw);
+                    const base = createEmptyState();
+                    return Object.assign(base, parsed || {}, {
+                        records: Array.isArray(parsed && parsed.records) ? parsed.records : [],
+                        foodsByDate: (parsed && typeof parsed.foodsByDate === 'object' && parsed.foodsByDate) ? parsed.foodsByDate : {},
+                        waterByDate: (parsed && typeof parsed.waterByDate === 'object' && parsed.waterByDate) ? parsed.waterByDate : {}
+                    });
+                } catch (e) {
+                    return createEmptyState();
+                }
+            }
+
+            function saveState() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (e) {
+                    // 忽略無痕模式寫入限制
+                }
+            }
+
+            function showToast(msg) {
+                const el = document.getElementById('toast');
+                if (!el) return;
+                el.textContent = msg;
+                el.classList.add('show');
+                clearTimeout(window._toastTimer);
+                window._toastTimer = setTimeout(function () {
+                    el.classList.remove('show');
+                }, 1800);
+            }
+
+            function round1(val) {
+                const n = Number(val) || 0;
+                return Number.isInteger(n) ? n : Number(n.toFixed(1));
+            }
+
+            // ==================== 跨日自動歸零檢查 ====================
+            function checkDateRollover(forceRender) {
+                const currentToday = getLocalTodayStr();
+                if (currentToday !== activeDateStr) {
+                    activeDateStr = currentToday;
+                    const entryDateEl = document.getElementById('entry-date');
+                    if (entryDateEl) entryDateEl.value = currentToday;
+                    renderAll();
+                    showToast('已進入新的一天，飲食與喝水已自動歸零');
+                } else if (forceRender) {
+                    renderNutrition();
+                    renderWaterAndGoal();
+                }
+            }
+
+            // ==================== 分頁切換 ====================
+            function switchTab(tabNum) {
+                const num = Number(tabNum) || 1;
+                checkDateRollover(false);
+
+                for (let i = 1; i <= 3; i++) {
+                    const sec = document.getElementById('page-' + i);
+                    const btn = document.getElementById('nav-' + i);
+                    if (sec) sec.classList.toggle('active', i === num);
+                    if (btn) btn.classList.toggle('active', i === num);
+                }
+
+                const meta = {
+                    1: ['體重趨勢', '猛健樂施打與每日空腹體重體脂'],
+                    2: ['飲食營養', '個人化基礎代謝與每日飲食追蹤'],
+                    3: ['喝水與目標', '每日 2,000 ml 喝水與減重達成率']
+                };
+                const titleEl = document.getElementById('header-title');
+                const subEl = document.getElementById('header-subtitle');
+                if (titleEl && meta[num]) titleEl.textContent = meta[num][0];
+                if (subEl && meta[num]) subEl.textContent = meta[num][1];
+
+                if (num === 1) renderChart();
+                if (num === 2) renderNutrition();
+                if (num === 3) renderWaterAndGoal();
+            }
+
+            // ==================== 共用體重數據查詢 ====================
+            function getSortedRecords() {
+                if (!Array.isArray(state.records)) return [];
+                return state.records
+                    .filter(r => r && r.date && !isNaN(Number(r.weight)) && Number(r.weight) > 0)
+                    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+            }
+
+            function getLatestWeightInfo() {
+                const sorted = getSortedRecords();
+                if (sorted.length === 0) return { hasData: false, weight: null, date: '' };
+                const last = sorted[sorted.length - 1];
+                return { hasData: true, weight: Number(last.weight), date: last.date };
+            }
+
+            function getTodayOrLatestLowestWeight() {
+                const sorted = getSortedRecords();
+                if (sorted.length === 0) return { weight: null, isToday: false, date: '' };
+                const today = getLocalTodayStr();
+                const todayRecs = sorted.filter(r => r.date === today);
+                if (todayRecs.length > 0) {
+                    const minToday = Math.min(...todayRecs.map(r => Number(r.weight)));
+                    return { weight: minToday, isToday: true, date: today };
+                }
+                const last = sorted[sorted.length - 1];
+                return { weight: Number(last.weight), isToday: false, date: last.date };
+            }
+
+            // ==================== 第一頁：猛健樂與體重體脂 ====================
+            function renderShotCard() {
+                const shotDateEl = document.getElementById('shot-date');
+                const shotDoseEl = document.getElementById('shot-dose');
+                const badge = document.getElementById('next-shot-badge');
+                const statusLine = document.getElementById('shot-status-line');
+
+                if (shotDateEl && !shotDateEl.value) {
+                    shotDateEl.value = state.shotDate || getLocalTodayStr();
+                }
+                if (shotDoseEl) {
+                    shotDoseEl.value = state.shotDose || '2.5mg';
+                }
+
+                if (!state.shotSaved || !state.shotDate) {
+                    if (badge) badge.textContent = '尚未設定施打日';
+                    if (statusLine) statusLine.textContent = '請選擇施打日期與劑量後點擊儲存';
+                    return;
+                }
+
+                const d = new Date(state.shotDate + 'T00:00:00');
+                if (isNaN(d.getTime())) {
+                    if (badge) badge.textContent = '尚未設定施打日';
+                    return;
+                }
+                d.setDate(d.getDate() + 7);
+                const nextMm = String(d.getMonth() + 1).padStart(2, '0');
+                const nextDd = String(d.getDate()).padStart(2, '0');
+                const curMmDd = state.shotDate.slice(5).replace('-', '/');
+
+                if (badge) badge.textContent = `下次施打：${nextMm}/${nextDd}`;
+                if (statusLine) statusLine.textContent = `最近施打：${curMmDd}（劑量 ${state.shotDose} · 每 7 天循環）`;
+            }
+
+            function saveShotRecord() {
+                const shotDateEl = document.getElementById('shot-date');
+                const shotDoseEl = document.getElementById('shot-dose');
+                const dateVal = shotDateEl ? shotDateEl.value : '';
+                if (!dateVal) {
+                    showToast('請先選擇施打日期');
+                    return;
+                }
+                state.shotDate = dateVal;
+                state.shotDose = shotDoseEl ? shotDoseEl.value : '2.5mg';
+                state.shotSaved = true;
+                saveState();
+                renderShotCard();
+                showToast('已儲存猛健樂施打紀錄');
+            }
+
+            function addWeightRecord() {
+                const dateEl = document.getElementById('entry-date');
+                const weightEl = document.getElementById('entry-weight');
+                const fatEl = document.getElementById('entry-fat');
+
+                const dateVal = dateEl ? dateEl.value : getLocalTodayStr();
+                const weightVal = weightEl ? parseFloat(weightEl.value) : NaN;
+                const fatRaw = fatEl ? fatEl.value.trim() : '';
+                const fatVal = fatRaw !== '' ? parseFloat(fatRaw) : null;
+
+                if (!dateVal || isNaN(weightVal) || weightVal <= 0) {
+                    showToast('請輸入有效的測量日期與空腹體重');
+                    return;
+                }
+
+                if (!Array.isArray(state.records)) state.records = [];
+                const idx = state.records.findIndex(r => r && r.date === dateVal);
+                const validFat = (fatVal !== null && !isNaN(fatVal) && fatVal > 0) ? fatVal : null;
+
+                if (idx >= 0) {
+                    const prevFat = state.records[idx].fat;
+                    state.records[idx] = {
+                        date: dateVal,
+                        weight: weightVal,
+                        fat: validFat !== null ? validFat : (prevFat || null)
+                    };
+                } else {
+                    state.records.push({
+                        date: dateVal,
+                        weight: weightVal,
+                        fat: validFat
+                    });
+                }
+
+                saveState();
+                if (weightEl) weightEl.value = '';
+                if (fatEl) fatEl.value = '';
+
+                renderHistoryList();
+                renderChart();
+                renderNutrition();
+                renderWaterAndGoal();
+                showToast('已記錄空腹體重與體脂');
+            }
+
+            function deleteWeightRecord(dateStr) {
+                state.records = getSortedRecords().filter(r => r.date !== dateStr);
+                saveState();
+                renderHistoryList();
+                renderChart();
+                renderNutrition();
+                renderWaterAndGoal();
+                showToast('已刪除該筆體重紀錄');
+            }
+
+            function renderHistoryList() {
+                const list = document.getElementById('history-list');
+                const label = document.getElementById('history-count-label');
+                const reversed = getSortedRecords().reverse();
+
+                if (label) label.textContent = `已記錄的體重數據 (${reversed.length} 筆)`;
+                if (!list) return;
+
+                if (reversed.length === 0) {
+                    list.innerHTML = '<div style="text-align:center; font-size:12px; color:#9CA3AF; padding:10px;">尚無體重紀錄</div>';
+                    return;
+                }
+
+                list.innerHTML = reversed.map(r => {
+                    const hasFat = r.fat !== null && r.fat !== '' && !isNaN(Number(r.fat));
+                    return `
+                        <div class="history-row">
+                            <span style="color: var(--text-muted); font-weight: 500;">${r.date}</span>
+                            <div style="display: flex; align-items: center; gap: 12px;">
+                                <strong style="color: var(--color-weight);">${Number(r.weight).toFixed(1)} kg</strong>
+                                <strong style="color: var(--color-fat);">${hasFat ? Number(r.fat).toFixed(1) + '%' : '--%'}</strong>
+                                <button type="button" class="btn-del" data-del-date="${r.date}">✕</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            function renderChart() {
+                const svg = document.getElementById('dual-chart-svg');
+                const rangeLabel = document.getElementById('range-label');
+                const wDiffEl = document.getElementById('range-weight-diff');
+                const fDiffEl = document.getElementById('range-fat-diff');
+                const detailBar = document.getElementById('point-detail-bar');
+
+                if (detailBar) detailBar.classList.remove('show');
+                if (!svg) return;
+
+                const days = Number(state.chartDays) || 30;
+                const names = { 30: '近 1 個月變化', 90: '近 3 個月變化', 180: '近 6 個月變化' };
+                if (rangeLabel) rangeLabel.textContent = names[days] || `近 ${days} 天變化`;
+
+                const all = getSortedRecords();
+                if (all.length === 0) {
+                    svg.innerHTML = `<text x="180" y="115" text-anchor="middle" fill="#9CA3AF" font-size="13">尚無體重紀錄，請於上方輸入第一筆數據</text>`;
+                    if (wDiffEl) wDiffEl.textContent = '體重 --';
+                    if (fDiffEl) fDiffEl.textContent = '體脂 --';
+                    return;
+                }
+
+                const latestDate = new Date(all[all.length - 1].date + 'T00:00:00');
+                const cutoff = new Date(latestDate);
+                cutoff.setDate(cutoff.getDate() - days);
+
+                let filtered = all.filter(r => new Date(r.date + 'T00:00:00') >= cutoff);
+                if (filtered.length === 0) filtered = all.slice(-7);
+
+                if (filtered.length >= 2) {
+                    const first = filtered[0];
+                    const last = filtered[filtered.length - 1];
+                    const wDelta = Number(last.weight) - Number(first.weight);
+                    const wSign = wDelta > 0 ? '+' : '';
+                    if (wDiffEl) wDiffEl.textContent = `體重 ${wSign}${wDelta.toFixed(1)} kg`;
+
+                    const validFatsRange = filtered.filter(r => r.fat !== null && !isNaN(Number(r.fat)));
+                    if (validFatsRange.length >= 2) {
+                        const fDelta = Number(validFatsRange[validFatsRange.length - 1].fat) - Number(validFatsRange[0].fat);
+                        const fSign = fDelta > 0 ? '+' : '';
+                        if (fDiffEl) fDiffEl.textContent = `體脂 ${fSign}${fDelta.toFixed(1)}%`;
+                    } else {
+                        if (fDiffEl) fDiffEl.textContent = '體脂 --';
+                    }
+                } else {
+                    if (wDiffEl) wDiffEl.textContent = `體重 ${Number(filtered[0].weight).toFixed(1)} kg`;
+                    const hasF = filtered[0].fat !== null && !isNaN(Number(filtered[0].fat));
+                    if (fDiffEl) fDiffEl.textContent = hasF ? `體脂 ${Number(filtered[0].fat).toFixed(1)}%` : '體脂 --';
+                }
+
+                const W = 360;
+                const padL = 26;
+                const padR = 26;
+                const plotW = W - padL - padR;
+
+                const weights = filtered.map(r => Number(r.weight));
+                const fats = filtered.filter(r => r.fat !== null && !isNaN(Number(r.fat))).map(r => Number(r.fat));
+
+                const minW = Math.min(...weights);
+                const maxW = Math.max(...weights);
+                const spanW = (maxW - minW) || 1;
+
+                const minF = fats.length > 0 ? Math.min(...fats) : 0;
+                const maxF = fats.length > 0 ? Math.max(...fats) : 1;
+                const spanF = (maxF - minF) || 1;
+
+                const points = filtered.map((rec, i) => {
+                    const x = filtered.length === 1 ? W / 2 : padL + (i / (filtered.length - 1)) * plotW;
+                    const normW = filtered.length === 1 ? 0.5 : (Number(rec.weight) - minW) / spanW;
+                    const yW = 94 - normW * 60; // 上半層 Y: 34 ~ 94
+
+                    const hasFat = rec.fat !== null && !isNaN(Number(rec.fat));
+                    const normF = !hasFat ? 0.5 : (fats.length === 1 ? 0.5 : (Number(rec.fat) - minF) / spanF);
+                    const yF = 188 - normF * 48; // 下半層 Y: 140 ~ 188
+
+                    return {
+                        x,
+                        yW,
+                        yF,
+                        fullDate: rec.date,
+                        shortDate: rec.date.slice(5).replace('-', '/'),
+                        weight: Number(rec.weight),
+                        fat: hasFat ? Number(rec.fat) : null
+                    };
+                });
+
+                const maxLabels = 6;
+                const step = points.length <= maxLabels ? 1 : Math.ceil((points.length - 1) / (maxLabels - 1));
+
+                let gridSvg = '';
+                let wTextSvg = '';
+                let fTextSvg = '';
+                let dateSvg = '';
+                let wDotsSvg = '';
+                let fDotsSvg = '';
+                let hitTargetsSvg = '';
+
+                points.forEach((p, idx) => {
+                    const showLabel = (idx === 0 || idx === points.length - 1 || idx % step === 0);
+
+                    gridSvg += `<line x1="${p.x.toFixed(1)}" y1="18" x2="${p.x.toFixed(1)}" y2="198" stroke="#F1F3F5" stroke-width="1"/>`;
+                    wDotsSvg += `<circle cx="${p.x.toFixed(1)}" cy="${p.yW.toFixed(1)}" r="4.2" fill="#5B7C99" stroke="#FFFFFF" stroke-width="1.5"/>`;
+
+                    if (showLabel) {
+                        wTextSvg += `<text x="${p.x.toFixed(1)}" y="${(p.yW - 9).toFixed(1)}" text-anchor="middle" fill="#5B7C99" font-size="10.5" font-weight="700">${p.weight.toFixed(1)}</text>`;
+                    }
+
+                    if (p.fat !== null) {
+                        fDotsSvg += `<circle cx="${p.x.toFixed(1)}" cy="${p.yF.toFixed(1)}" r="3.8" fill="#C49A45" stroke="#FFFFFF" stroke-width="1.5"/>`;
+                        if (showLabel) {
+                            fTextSvg += `<text x="${p.x.toFixed(1)}" y="${(p.yF - 8).toFixed(1)}" text-anchor="middle" fill="#B38936" font-size="10" font-weight="700">${p.fat.toFixed(1)}%</text>`;
+                        }
+                    }
+
+                    if (showLabel) {
+                        dateSvg += `<text x="${p.x.toFixed(1)}" y="216" text-anchor="middle" fill="#8C939D" font-size="10" font-weight="500">${p.shortDate}</text>`;
+                    }
+
+                    hitTargetsSvg += `<rect class="chart-hit" data-date="${p.fullDate}" data-w="${p.weight.toFixed(1)}" data-f="${p.fat !== null ? p.fat.toFixed(1) : ''}" x="${(p.x - 14).toFixed(1)}" y="14" width="28" height="190" fill="transparent" style="cursor:pointer;"/>`;
+                });
+
+                const divider = `<line x1="16" y1="114" x2="344" y2="114" stroke="#ECEEEF" stroke-width="1" stroke-dasharray="3,3"/>`;
+                const wPath = points.length >= 2
+                    ? points.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.yW.toFixed(1)}`).join(' ')
+                    : '';
+
+                const fatPts = points.filter(p => p.fat !== null);
+                const fPath = fatPts.length >= 2
+                    ? fatPts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.yF.toFixed(1)}`).join(' ')
+                    : '';
+
+                svg.innerHTML = `
+                    ${gridSvg}
+                    ${divider}
+                    ${wPath ? `<path d="${wPath}" fill="none" stroke="#5B7C99" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+                    ${fPath ? `<path d="${fPath}" fill="none" stroke="#C49A45" stroke-width="2.2" stroke-dasharray="3,3" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+                    ${wDotsSvg}
+                    ${fDotsSvg}
+                    ${wTextSvg}
+                    ${fTextSvg}
+                    ${dateSvg}
+                    ${hitTargetsSvg}
+                `;
+            }
+
+            // ==================== 第二頁：飲食營養與跨日歷史 ====================
+            function getTodayFoods() {
+                const today = getLocalTodayStr();
+                if (!state.foodsByDate || typeof state.foodsByDate !== 'object') state.foodsByDate = {};
+                if (!Array.isArray(state.foodsByDate[today])) state.foodsByDate[today] = [];
+                return state.foodsByDate[today];
+            }
+
+            function renderNutrition() {
+                const genderEl = document.getElementById('profile-gender');
+                const ageEl = document.getElementById('profile-age');
+                const heightEl = document.getElementById('profile-height');
+                const actEl = document.getElementById('profile-activity');
+
+                if (genderEl) genderEl.value = state.gender === '' ? '' : String(state.gender);
+                if (ageEl && document.activeElement !== ageEl) ageEl.value = state.age === '' ? '' : state.age;
+                if (heightEl && document.activeElement !== heightEl) heightEl.value = state.height === '' ? '' : state.height;
+                if (actEl) actEl.value = String(state.activity || 1.2);
+
+                const todayBadge = document.getElementById('today-food-date-badge');
+                if (todayBadge) todayBadge.textContent = `今日 (${getLocalTodayStr().slice(5)})`;
+
+                const latest = getLatestWeightInfo();
+                const hasWeight = latest.hasData && latest.weight > 0;
+                const w = hasWeight ? latest.weight : 0;
+
+                const refWEl = document.getElementById('nutri-ref-weight');
+                const refDEl = document.getElementById('nutri-ref-date');
+                if (refWEl) refWEl.textContent = hasWeight ? `${w.toFixed(1)} kg` : '-- kg';
+                if (refDEl) refDEl.textContent = hasWeight ? `同步自 ${latest.date.slice(5)}` : '尚未輸入體重';
+
+                // Mifflin-St Jeor 公式計算基礎代謝率 (BMR)
+                const ageNum = parseFloat(state.age);
+                const heightNum = parseFloat(state.height);
+                const hasProfile = hasWeight && state.gender !== '' && !isNaN(ageNum) && ageNum > 0 && !isNaN(heightNum) && heightNum > 0;
+
+                let targetKcal = 0;
+                const bmrValEl = document.getElementById('profile-bmr-val');
+                const formulaDescEl = document.getElementById('kcal-formula-desc');
+
+                if (hasProfile) {
+                    const gVal = Number(state.gender);
+                    const rawBmr = 9.99 * w + 6.25 * heightNum - 4.92 * ageNum + (166 * gVal - 161);
+                    const bmr = Math.max(800, Math.round(rawBmr));
+                    const actMult = Number(state.activity) || 1.2;
+                    targetKcal = Math.round(bmr * actMult);
+
+                    if (bmrValEl) bmrValEl.textContent = `${bmr.toLocaleString()} kcal`;
+                    const actText = {
+                        1: '基礎代謝率 · BMR × 1.0',
+                        1.2: '身體活動趨於靜態（幾乎不運動）· BMR × 1.2',
+                        1.375: '輕度活動 · BMR × 1.375',
+                        1.55: '中度活動 · BMR × 1.55'
+                    };
+                    if (formulaDescEl) formulaDescEl.textContent = actText[actMult] || `活動係數 · BMR × ${actMult}`;
+                } else {
+                    if (bmrValEl) bmrValEl.textContent = '-- kcal';
+                    if (formulaDescEl) formulaDescEl.textContent = '請輸入體重、身高、年齡與性別以自動計算';
+                }
+
+                // 各項營養素建議攝取目標（蛋白質 = 體重 × 1）
+                const maxProtein = hasWeight ? Math.round(w * 1.0) : 0;
+                const maxFiber = hasWeight ? Math.max(25, Math.round(w * 0.3)) : 0;
+                const maxCarbs = hasWeight ? Math.round(w * 2.0) : 0;
+                const maxFat = hasWeight ? Math.round(w * 0.6) : 0;
+                const maxSugar = hasWeight ? Math.round(w * 0.35) : 0;
+
+                const todayFoods = getTodayFoods();
+                const totals = todayFoods.reduce((acc, f) => {
+                    acc.protein += Number(f.protein) || 0;
+                    acc.fiber += Number(f.fiber) || 0;
+                    acc.carbs += Number(f.carbs) || 0;
+                    acc.fat += Number(f.fat) || 0;
+                    acc.sugar += Number(f.sugar) || 0;
+                    acc.kcal += Number(f.kcal) || 0;
+                    return acc;
+                }, { protein: 0, fiber: 0, carbs: 0, fat: 0, sugar: 0, kcal: 0 });
+
+                setMacroBar('protein', totals.protein, maxProtein, 'g');
+                setMacroBar('fiber', totals.fiber, maxFiber, 'g');
+                setMacroBar('carbs', totals.carbs, maxCarbs, 'g');
+                setMacroBar('fat', totals.fat, maxFat, 'g');
+
+                const curSugarEl = document.getElementById('cur-sugar');
+                const maxSugarEl = document.getElementById('max-sugar');
+                const barSugarEl = document.getElementById('bar-sugar');
+                if (curSugarEl) curSugarEl.textContent = round1(totals.sugar);
+                if (maxSugarEl) maxSugarEl.textContent = `/ ${maxSugar} g`;
+                if (barSugarEl) barSugarEl.style.width = maxSugar > 0 ? `${Math.min(100, (totals.sugar / maxSugar) * 100)}%` : '0%';
+
+                const curKcalEl = document.getElementById('cur-kcal');
+                const maxKcalEl = document.getElementById('max-kcal');
+                const barKcalEl = document.getElementById('bar-kcal');
+                if (curKcalEl) curKcalEl.textContent = Math.round(totals.kcal).toLocaleString();
+                if (maxKcalEl) maxKcalEl.textContent = `/ ${targetKcal.toLocaleString()} kcal`;
+                if (barKcalEl) barKcalEl.style.width = targetKcal > 0 ? `${Math.min(100, (totals.kcal / targetKcal) * 100)}%` : '0%';
+
+                renderTodayFoodList();
+                renderFoodHistoryList();
+            }
+
+            function setMacroBar(key, cur, max, unit) {
+                const curEl = document.getElementById(`cur-${key}`);
+                const maxEl = document.getElementById(`max-${key}`);
+                const barEl = document.getElementById(`bar-${key}`);
+                if (curEl) curEl.textContent = round1(cur);
+                if (maxEl) maxEl.textContent = `/ ${max}${unit}`;
+                if (barEl) barEl.style.width = max > 0 ? `${Math.min(100, (cur / max) * 100)}%` : '0%';
+            }
+
+            function addFood() {
+                checkDateRollover(false);
+                const nameEl = document.getElementById('food-name');
+                const kcalEl = document.getElementById('food-kcal');
+                const pEl = document.getElementById('food-protein');
+                const fEl = document.getElementById('food-fiber');
+                const cEl = document.getElementById('food-carbs');
+                const fatEl = document.getElementById('food-fat');
+                const sEl = document.getElementById('food-sugar');
+
+                const name = (nameEl && nameEl.value.trim()) || '自訂餐點';
+                const protein = parseFloat(pEl && pEl.value) || 0;
+                const fiber = parseFloat(fEl && fEl.value) || 0;
+                const carbs = parseFloat(cEl && cEl.value) || 0;
+                const fat = parseFloat(fatEl && fatEl.value) || 0;
+                const sugar = parseFloat(sEl && sEl.value) || 0;
+                let kcal = parseFloat(kcalEl && kcalEl.value);
+
+                if (isNaN(kcal) || kcal <= 0) {
+                    kcal = Math.round(protein * 4 + carbs * 4 + fat * 9);
+                }
+
+                if (protein === 0 && fiber === 0 && carbs === 0 && fat === 0 && sugar === 0 && kcal === 0) {
+                    showToast('請至少輸入一項營養素或熱量');
+                    return;
+                }
+
+                const today = getLocalTodayStr();
+                if (!Array.isArray(state.foodsByDate[today])) state.foodsByDate[today] = [];
+                state.foodsByDate[today].unshift({
+                    id: Date.now(),
+                    name,
+                    protein,
+                    fiber,
+                    carbs,
+                    fat,
+                    sugar,
+                    kcal
+                });
+
+                saveState();
+                [nameEl, kcalEl, pEl, fEl, cEl, fatEl, sEl].forEach(el => {
+                    if (el) el.value = '';
+                });
+
+                renderNutrition();
+                showToast('已加入今日飲食');
+            }
+
+            function renderTodayFoodList() {
+                const container = document.getElementById('food-log-list');
+                if (!container) return;
+                const foods = getTodayFoods();
+
+                if (foods.length === 0) {
+                    container.innerHTML = '<div style="text-align:center; font-size:12px; color:#9CA3AF; padding:12px 0;">今日尚未記錄飲食，可點上方快捷食物或自行輸入</div>';
+                    return;
+                }
+
+                container.innerHTML = foods.map(f => `
+                    <div class="food-item">
+                        <div>
+                            <div class="food-item-title">${f.name} · <span style="color: var(--nutri-kcal);">${Math.round(Number(f.kcal) || 0)} kcal</span></div>
+                            <div class="food-item-meta">蛋白 ${f.protein}g｜纖維 ${f.fiber}g｜碳水 ${f.carbs}g｜脂肪 ${f.fat}g｜糖 ${f.sugar}g</div>
+                        </div>
+                        <button type="button" class="btn-del" data-del-food="${f.id}">✕</button>
+                    </div>
+                `).join('');
+            }
+
+            function renderFoodHistoryList() {
+                const container = document.getElementById('food-history-list');
+                const label = document.getElementById('food-history-label');
+                const today = getLocalTodayStr();
+                const map = state.foodsByDate || {};
+
+                const pastDates = Object.keys(map)
+                    .filter(d => d !== today && Array.isArray(map[d]) && map[d].length > 0)
+                    .sort((a, b) => b.localeCompare(a));
+
+                if (label) label.textContent = `過去每日營養紀錄 (${pastDates.length} 天)`;
+                if (!container) return;
+
+                if (pastDates.length === 0) {
+                    container.innerHTML = '<div style="text-align:center; font-size:12px; color:#9CA3AF; padding:10px;">尚無過去日期的飲食紀錄</div>';
+                    return;
+                }
+
+                container.innerHTML = pastDates.map(d => {
+                    const list = map[d];
+                    const sum = list.reduce((acc, item) => {
+                        acc.kcal += Number(item.kcal) || 0;
+                        acc.p += Number(item.protein) || 0;
+                        acc.c += Number(item.carbs) || 0;
+                        acc.f += Number(item.fat) || 0;
+                        acc.fib += Number(item.fiber) || 0;
+                        acc.s += Number(item.sugar) || 0;
+                        return acc;
+                    }, { kcal: 0, p: 0, c: 0, f: 0, fib: 0, s: 0 });
+
+                    return `
+                        <div class="history-row" style="flex-direction: column; align-items: stretch; gap: 4px;">
+                            <div class="row-between">
+                                <strong style="color: var(--text-main);">${d}</strong>
+                                <strong style="color: var(--nutri-kcal);">${Math.round(sum.kcal).toLocaleString()} kcal</strong>
+                            </div>
+                            <div style="font-size: 11px; color: var(--text-muted);">
+                                蛋白 ${round1(sum.p)}g · 纖維 ${round1(sum.fib)}g · 碳水 ${round1(sum.c)}g · 脂肪 ${round1(sum.f)}g · 糖 ${round1(sum.s)}g
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // ==================== 第三頁：喝水與目標 ====================
+            function getTodayWater() {
+                const today = getLocalTodayStr();
+                if (!state.waterByDate || typeof state.waterByDate !== 'object') state.waterByDate = {};
+                return Math.max(0, Number(state.waterByDate[today]) || 0);
+            }
+
+            function addWater(ml) {
+                checkDateRollover(false);
+                const today = getLocalTodayStr();
+                const cur = getTodayWater();
+                state.waterByDate[today] = Math.max(0, cur + Number(ml));
+                saveState();
+                renderWaterAndGoal();
+            }
+
+            function renderWaterAndGoal() {
+                const curWater = getTodayWater();
+                const waterPct = Math.round((curWater / 2000) * 100);
+
+                const wCurEl = document.getElementById('water-cur');
+                const wBadgeEl = document.getElementById('water-pct-badge');
+                const wBarEl = document.getElementById('bar-water');
+
+                if (wCurEl) wCurEl.textContent = curWater.toLocaleString();
+                if (wBadgeEl) wBadgeEl.textContent = `${waterPct}%`;
+                if (wBarEl) wBarEl.style.width = `${Math.min(100, waterPct)}%`;
+
+                renderWaterHistoryList();
+
+                // 減重目標三欄區塊
+                const startEl = document.getElementById('goal-start');
+                const targetEl = document.getElementById('goal-target');
+                const lowestDispEl = document.getElementById('goal-lowest-display');
+                const lowestSubEl = document.getElementById('goal-lowest-sub');
+
+                if (startEl && document.activeElement !== startEl) {
+                    startEl.value = state.startWeight !== '' && !isNaN(Number(state.startWeight)) ? state.startWeight : '';
+                }
+                if (targetEl && document.activeElement !== targetEl) {
+                    targetEl.value = state.targetWeight !== '' && !isNaN(Number(state.targetWeight)) ? state.targetWeight : '';
+                }
+
+                const minInfo = getTodayOrLatestLowestWeight();
+                if (lowestDispEl) {
+                    lowestDispEl.textContent = minInfo.weight !== null ? minInfo.weight.toFixed(1) : '--';
+                }
+                if (lowestSubEl) {
+                    if (minInfo.weight === null) {
+                        lowestSubEl.textContent = 'kg';
+                    } else if (minInfo.isToday) {
+                        lowestSubEl.textContent = 'kg (今日測量)';
+                    } else {
+                        lowestSubEl.textContent = `kg (最新 ${minInfo.date.slice(5)})`;
+                    }
+                }
+
+                const startW = parseFloat(state.startWeight);
+                const targetW = parseFloat(state.targetWeight);
+                const hasGoalPair = !isNaN(startW) && startW > 0 && !isNaN(targetW) && targetW > 0 && minInfo.weight !== null;
+
+                const pctBigEl = document.getElementById('goal-pct-big');
+                const barGoalEl = document.getElementById('bar-goal');
+                const lostDescEl = document.getElementById('goal-lost-desc');
+                const remainDescEl = document.getElementById('goal-remain-desc');
+
+                if (hasGoalPair && startW > targetW) {
+                    const totalLoss = startW - targetW;
+                    const currentLoss = startW - minInfo.weight;
+                    const pct = Math.max(0, Math.min(100, (currentLoss / totalLoss) * 100));
+                    const remainKg = Math.max(0, minInfo.weight - targetW);
+
+                    if (pctBigEl) pctBigEl.textContent = `${pct.toFixed(1)}%`;
+                    if (barGoalEl) barGoalEl.style.width = `${pct}%`;
+                    if (lostDescEl) lostDescEl.textContent = `已減去 ${Math.max(0, currentLoss).toFixed(1)} kg`;
+                    if (remainDescEl) remainDescEl.textContent = `距離目標還差 ${remainKg.toFixed(1)} kg`;
+                } else {
+                    if (pctBigEl) pctBigEl.textContent = '0%';
+                    if (barGoalEl) barGoalEl.style.width = '0%';
+                    if (lostDescEl) lostDescEl.textContent = '請輸入起始與目標體重';
+                    if (remainDescEl) remainDescEl.textContent = '自動同步計算';
+                }
+            }
+
+            function renderWaterHistoryList() {
+                const container = document.getElementById('water-history-list');
+                const label = document.getElementById('water-history-label');
+                const today = getLocalTodayStr();
+                const map = state.waterByDate || {};
+
+                const pastDates = Object.keys(map)
+                    .filter(d => d !== today && Number(map[d]) > 0)
+                    .sort((a, b) => b.localeCompare(a));
+
+                if (label) label.textContent = `過去每日喝水紀錄 (${pastDates.length} 天)`;
+                if (!container) return;
+
+                if (pastDates.length === 0) {
+                    container.innerHTML = '<div style="text-align:center; font-size:12px; color:#9CA3AF; padding:10px;">尚無過去日期的喝水紀錄</div>';
+                    return;
+                }
+
+                container.innerHTML = pastDates.map(d => {
+                    const ml = Number(map[d]) || 0;
+                    const reached = ml >= 2000;
+                    return `
+                        <div class="history-row">
+                            <span style="color: var(--text-muted); font-weight: 500;">${d}</span>
+                            <div style="display: flex; align-items: center; gap: 10px;">
+                                <strong style="color: var(--color-water);">${ml.toLocaleString()} ml</strong>
+                                <span style="font-size: 11px; padding: 2px 8px; border-radius: 999px; background: ${reached ? '#E6F2EC' : '#F3F4F6'}; color: ${reached ? '#4D7C66' : '#6B7280'};">
+                                    ${reached ? '已達標' : Math.round((ml / 2000) * 100) + '%'}
+                                </span>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // ==================== 完整渲染與事件綁定 ====================
+            function renderAll() {
+                const entryDateEl = document.getElementById('entry-date');
+                if (entryDateEl && !entryDateEl.value) {
+                    entryDateEl.value = getLocalTodayStr();
+                }
+
+                document.querySelectorAll('.seg-btn').forEach(btn => {
+                    btn.classList.toggle('active', Number(btn.getAttribute('data-days')) === Number(state.chartDays));
+                });
+
+                renderShotCard();
+                renderHistoryList();
+                renderChart();
+                renderNutrition();
+                renderWaterAndGoal();
+            }
+
+            function bindEvents() {
+                // 底部三頁導覽列事件委派
+                const bottomNav = document.getElementById('bottom-nav');
+                if (bottomNav) {
+                    bottomNav.addEventListener('click', function (e) {
+                        const btn = e.target.closest('.nav-btn');
+                        if (btn) switchTab(btn.getAttribute('data-tab'));
+                    });
+                }
+
+                // 第一頁：猛健樂施打日與劑量
+                const btnSaveShot = document.getElementById('btn-save-shot');
+                if (btnSaveShot) btnSaveShot.addEventListener('click', saveShotRecord);
+
+                const shotDateEl = document.getElementById('shot-date');
+                const shotDoseEl = document.getElementById('shot-dose');
+                if (shotDateEl) {
+                    shotDateEl.addEventListener('change', function () {
+                        state.shotDate = this.value;
+                        state.shotSaved = true;
+                        saveState();
+                        renderShotCard();
+                    });
+                }
+                if (shotDoseEl) {
+                    shotDoseEl.addEventListener('change', function () {
+                        state.shotDose = this.value;
+                        if (state.shotSaved) {
+                            saveState();
+                            renderShotCard();
+                        }
+                    });
+                }
+
+                // 第一頁：儲存空腹數據
+                const btnSaveRec = document.getElementById('btn-save-record');
+                if (btnSaveRec) btnSaveRec.addEventListener('click', addWeightRecord);
+
+                // 第一頁：展開/收合歷史體重清單
+                const btnToggleHist = document.getElementById('btn-toggle-history');
+                if (btnToggleHist) {
+                    btnToggleHist.addEventListener('click', function () {
+                        const list = document.getElementById('history-list');
+                        const arrow = document.getElementById('history-arrow');
+                        if (!list) return;
+                        const open = list.classList.toggle('open');
+                        if (arrow) arrow.textContent = open ? '▲' : '▼';
+                    });
+                }
+
+                const histList = document.getElementById('history-list');
+                if (histList) {
+                    histList.addEventListener('click', function (e) {
+                        const target = e.target.closest('[data-del-date]');
+                        if (target) deleteWeightRecord(target.getAttribute('data-del-date'));
+                    });
+                }
+
+                // 第一頁：折線圖 1個月 / 3個月 / 6個月 切換
+                document.querySelectorAll('.seg-btn').forEach(btn => {
+                    btn.addEventListener('click', function () {
+                        state.chartDays = Number(this.getAttribute('data-days')) || 30;
+                        saveState();
+                        document.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+                        this.classList.add('active');
+                        renderChart();
+                    });
+                });
+
+                // 第一頁：點擊折線圖圓點檢視單日詳情
+                const svg = document.getElementById('dual-chart-svg');
+                if (svg) {
+                    svg.addEventListener('click', function (e) {
+                        const hit = e.target.closest('.chart-hit');
+                        const bar = document.getElementById('point-detail-bar');
+                        if (!hit || !bar) return;
+                        const d = hit.getAttribute('data-date');
+                        const w = hit.getAttribute('data-w');
+                        const f = hit.getAttribute('data-f');
+                        document.getElementById('point-detail-date').textContent = `日期：${d}`;
+                        document.getElementById('point-detail-vals').textContent = `體重 ${w} kg${f ? ' ｜ 體脂 ' + f + '%' : ''}`;
+                        bar.classList.add('show');
+                    });
+                }
+
+                // 第二頁：個人代謝資料設定即時連動
+                ['profile-gender', 'profile-age', 'profile-height', 'profile-activity'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    const handler = function () {
+                        state.gender = document.getElementById('profile-gender').value;
+                        state.age = document.getElementById('profile-age').value;
+                        state.height = document.getElementById('profile-height').value;
+                        state.activity = parseFloat(document.getElementById('profile-activity').value) || 1.2;
+                        saveState();
+                        renderNutrition();
+                    };
+                    el.addEventListener('input', handler);
+                    el.addEventListener('change', handler);
+                });
+
+                // 第二頁：快捷減重食物按鈕
+                document.querySelectorAll('.preset-chip').forEach(chip => {
+                    chip.addEventListener('click', function () {
+                        document.getElementById('food-name').value = this.getAttribute('data-name') || '';
+                        document.getElementById('food-protein').value = this.getAttribute('data-p') || '';
+                        document.getElementById('food-fiber').value = this.getAttribute('data-f') || '';
+                        document.getElementById('food-carbs').value = this.getAttribute('data-c') || '';
+                        document.getElementById('food-fat').value = this.getAttribute('data-fat') || '';
+                        document.getElementById('food-sugar').value = this.getAttribute('data-s') || '';
+                        document.getElementById('food-kcal').value = this.getAttribute('data-k') || '';
+                        showToast(`已帶入「${this.getAttribute('data-name')}」`);
+                    });
+                });
+
+                const btnAddFood = document.getElementById('btn-add-food');
+                if (btnAddFood) btnAddFood.addEventListener('click', addFood);
+
+                const btnClearFoods = document.getElementById('btn-clear-foods');
+                if (btnClearFoods) {
+                    btnClearFoods.addEventListener('click', function () {
+                        const today = getLocalTodayStr();
+                        state.foodsByDate[today] = [];
+                        saveState();
+                        renderNutrition();
+                        showToast('已清空今日飲食紀錄');
+                    });
+                }
+
+                const foodList = document.getElementById('food-log-list');
+                if (foodList) {
+                    foodList.addEventListener('click', function (e) {
+                        const btn = e.target.closest('[data-del-food]');
+                        if (!btn) return;
+                        const id = Number(btn.getAttribute('data-del-food'));
+                        const today = getLocalTodayStr();
+                        state.foodsByDate[today] = getTodayFoods().filter(f => f.id !== id);
+                        saveState();
+                        renderNutrition();
+                    });
+                }
+
+                // 第二頁：展開/收合過去每日營養紀錄
+                const btnToggleFoodHist = document.getElementById('btn-toggle-food-history');
+                if (btnToggleFoodHist) {
+                    btnToggleFoodHist.addEventListener('click', function () {
+                        const list = document.getElementById('food-history-list');
+                        const arrow = document.getElementById('food-history-arrow');
+                        if (!list) return;
+                        const open = list.classList.toggle('open');
+                        if (arrow) arrow.textContent = open ? '▲' : '▼';
+                    });
+                }
+
+                // 第三頁：喝水按鈕與自訂輸入
+                const btnMinus = document.getElementById('btn-water-minus');
+                const btnPlus = document.getElementById('btn-water-plus');
+                if (btnMinus) btnMinus.addEventListener('click', () => addWater(-250));
+                if (btnPlus) btnPlus.addEventListener('click', () => addWater(250));
+
+                document.querySelectorAll('.water-quick-btn').forEach(btn => {
+                    btn.addEventListener('click', function () {
+                        addWater(Number(this.getAttribute('data-ml')) || 0);
+                    });
+                });
+
+                const btnCustomWater = document.getElementById('btn-add-custom-water');
+                if (btnCustomWater) {
+                    btnCustomWater.addEventListener('click', function () {
+                        const input = document.getElementById('custom-water-ml');
+                        const val = parseInt(input && input.value, 10);
+                        if (isNaN(val) || val <= 0) {
+                            showToast('請輸入有效的毫升數');
+                            return;
+                        }
+                        addWater(val);
+                        input.value = '';
+                        showToast(`已加入 ${val} ml 喝水`);
+                    });
+                }
+
+                // 第三頁：展開/收合過去每日喝水紀錄
+                const btnToggleWaterHist = document.getElementById('btn-toggle-water-history');
+                if (btnToggleWaterHist) {
+                    btnToggleWaterHist.addEventListener('click', function () {
+                        const list = document.getElementById('water-history-list');
+                        const arrow = document.getElementById('water-history-arrow');
+                        if (!list) return;
+                        const open = list.classList.toggle('open');
+                        if (arrow) arrow.textContent = open ? '▲' : '▼';
+                    });
+                }
+
+                // 第三頁：起始體重與目標體重輸入
+                ['goal-start', 'goal-target'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (!el) return;
+                    const onGoalChange = function () {
+                        state.startWeight = document.getElementById('goal-start').value;
+                        state.targetWeight = document.getElementById('goal-target').value;
+                        saveState();
+                        renderWaterAndGoal();
+                    };
+                    el.addEventListener('input', onGoalChange);
+                    el.addEventListener('change', onGoalChange);
+                });
+
+                // 頂部清空重設確認框
+                const modal = document.getElementById('reset-modal');
+                const btnOpenReset = document.getElementById('btn-open-reset');
+                const btnCancelReset = document.getElementById('btn-cancel-reset');
+                const btnConfirmReset = document.getElementById('btn-confirm-reset');
+
+                if (btnOpenReset && modal) {
+                    btnOpenReset.addEventListener('click', () => { modal.style.display = 'flex'; });
+                }
+                if (btnCancelReset && modal) {
+                    btnCancelReset.addEventListener('click', () => { modal.style.display = 'none'; });
+                }
+                if (btnConfirmReset && modal) {
+                    btnConfirmReset.addEventListener('click', () => {
+                        state = createEmptyState();
+                        saveState();
+                        modal.style.display = 'none';
+                        const shotDateInput = document.getElementById('shot-date');
+                        if (shotDateInput) shotDateInput.value = getLocalTodayStr();
+                        renderAll();
+                        showToast('已恢復為全空白初始狀態');
+                    });
+                }
+
+                // 監聽視窗切回前景與每分鐘跨日檢查
+                document.addEventListener('visibilitychange', function () {
+                    if (!document.hidden) checkDateRollover(true);
+                });
+                setInterval(function () {
+                    checkDateRollover(false);
+                }, 60000);
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', function () {
+                    bindEvents();
+                    renderAll();
+                });
+            } else {
+                bindEvents();
+                renderAll();
+            }
+        })();
+    </script>
+</body>
+</html>
